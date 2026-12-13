@@ -25,7 +25,7 @@ Open [`Spoken_Memory_Web.ipynb`](Spoken_Memory_Web.ipynb) in Colab: [![Open In C
 
 1. Runtime → Change runtime type → **T4 GPU**.
 2. Runtime → **Run all**. The notebook installs packages, loads the three models and downloads the photo library from this repository.
-3. **One-click batch run (optional):** put recordings (`.mp3` / `.wav` / `.m4a`) in Google Drive `MyDrive/Spoken_Memory/audio/`. The notebook mounts Drive, processes every recording and saves one result ZIP per recording to `MyDrive/Spoken_Memory/results/`. Set `AUTO_RUN = False` to skip this.
+3. **One-click batch run (optional):** put recordings (`.mp3` / `.wav` / `.m4a`) in Google Drive `MyDrive/Spoken_Memory/audio/`. The notebook mounts Drive, processes every recording and saves one result ZIP per recording to `MyDrive/Spoken_Memory/results/`. It is off by default; set `AUTO_RUN = True` in the settings cell to turn it on.
 4. The last cell prints a `gradio.live` link. Open it to record or upload audio, review the stories, choose photos and export.
 
 `Spoken_Memory_Colab.ipynb` is the step-by-step version that prints every intermediate result (for debugging).

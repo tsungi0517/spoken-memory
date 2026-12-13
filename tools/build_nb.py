@@ -8,7 +8,7 @@ import json, sys
 
 # 每次改動都要升版本：改這兩行，並用新檔名重建。README.md 的版本表也要加一行。
 # 各格裡的 @@VER@@／@@DATE@@ 會自動換成下面的值；標題裡的 @@N@@ 會依各筆記本實際包含的步驟自動編號，@@P@@＝目前步驟號。
-VER = "v2.17"
+VER = "v2.17.1"
 DATE = "2026-12-14"
 REPO_URL = "https://github.com/tsungi0517/spoken-memory"   # 推上 GitHub 後填實際網址
 
@@ -195,10 +195,10 @@ PHOTO_SOURCE = "upload_zip"      # 沒設 PHOTO_LIBRARY_URL 時，照片庫在�
 MAX_TEST_SECONDS = None
 
 # 一鍵跑完（v2.17）：照片庫從 GitHub 下載；雲端硬碟 DRIVE_DIR/audio/ 裡的錄音全部自動跑一次，
-# 結果 ZIP 存到 DRIVE_DIR/results/，之後照常開網頁。不想自動跑就把 AUTO_RUN 改 False。
+# 結果 ZIP 存到 DRIVE_DIR/results/，之後照常開網頁。預設關閉（v2.17.1），要批次測試再把 AUTO_RUN 改 True。
 PHOTO_LIBRARY_URL = "@@REPO_URL@@/raw/main/photo_library/photos_200_v4.zip"   # None＝在網頁上傳
 DRIVE_DIR = "/content/drive/MyDrive/Spoken_Memory"   # 掛載雲端硬碟時會跳出授權視窗
-AUTO_RUN = True
+AUTO_RUN = False
 
 from pathlib import Path
 WORK_ROOT = Path("/content")
