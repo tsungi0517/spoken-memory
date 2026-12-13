@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.mp3
+*.wav
+*.m4a
+*.mp4
+*.mkv
