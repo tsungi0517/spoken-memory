@@ -8,7 +8,7 @@ import json, sys
 
 # 每次改動都要升版本：改這兩行，並用新檔名重建。README.md 的版本表也要加一行。
 # 各格裡的 @@VER@@／@@DATE@@ 會自動換成下面的值；標題裡的 @@N@@ 會依各筆記本實際包含的步驟自動編號，@@P@@＝目前步驟號。
-VER = "v2.17.1"
+VER = "v2.17.2"
 DATE = "2026-12-14"
 REPO_URL = "https://github.com/tsungi0517/spoken-memory"   # 推上 GitHub 後填實際網址
 
@@ -459,6 +459,9 @@ def transcribe(path, use_vad=None):
     compute_type = "int8_float16" if device == "cuda" else "int8"
     result_path = work_dir / "breeze_asr_result.json"
     result_path.unlink(missing_ok=True)
+    import gc; gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()   # 子程序看不到主程序快取的記憶體，先還給 GPU
     proc = subprocess.run([sys.executable, str(asr_script_path), "--audio", str(path),
                            "--output", str(result_path), "--device", device,
                            "--compute_type", compute_type, "--vad", "on" if use_vad else "off"],
@@ -504,19 +507,22 @@ if not torch.cuda.is_available():
 model_id = "Qwen/Qwen3-4B-Instruct-2507"
 _t_load = time.perf_counter()
 tokenizer = AutoTokenizer.from_pretrained(model_id)
-try:
-    qwen_model = AutoModelForCausalLM.from_pretrained(
-        model_id, device_map="auto", dtype=torch.float16,
-        quantization_config=BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
-                                               bnb_4bit_compute_dtype=torch.float16),
-    )
-    print("Qwen3 以 4-bit 載入")
-except Exception as e:
-    # 常見原因：安裝後沒重啟（bitsandbytes 沒有 functional）。改用不量化 float16，T4 放得下（約 8 GB）。
-    print("⚠️ 4-bit 載入失敗，改用 float16：", str(e).splitlines()[0][:200])
-    import gc; gc.collect(); torch.cuda.empty_cache()
-    qwen_model = AutoModelForCausalLM.from_pretrained(model_id, device_map="cuda", dtype=torch.float16)
-    print("Qwen3 以 float16 載入")
+if "qwen_model" in globals():
+    print("Qwen3 已在記憶體中，沿用（同一執行階段重跑時不重複載入）")
+else:
+    try:
+        qwen_model = AutoModelForCausalLM.from_pretrained(
+            model_id, device_map="auto", dtype=torch.float16,
+            quantization_config=BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
+                                                   bnb_4bit_compute_dtype=torch.float16),
+        )
+        print("Qwen3 以 4-bit 載入")
+    except Exception as e:
+        # 常見原因：安裝後沒重啟（bitsandbytes 沒有 functional）。改用不量化 float16，T4 放得下（約 8 GB）。
+        print("⚠️ 4-bit 載入失敗，改用 float16：", str(e).splitlines()[0][:200])
+        import gc; gc.collect(); torch.cuda.empty_cache()
+        qwen_model = AutoModelForCausalLM.from_pretrained(model_id, device_map="cuda", dtype=torch.float16)
+        print("Qwen3 以 float16 載入")
 qwen_model.eval()
 TIMINGS["load_qwen"] = round(time.perf_counter() - _t_load, 1)
 print("載入耗時：", TIMINGS["load_qwen"], "秒")
@@ -1018,11 +1024,15 @@ sys.path.insert(0, str(EMBED_HELPER.parent))
 from qwen3_vl_embedding import Qwen3VLEmbedder
 
 _t_load = time.perf_counter()
-embedder = Qwen3VLEmbedder(
-    model_name_or_path="Qwen/Qwen3-VL-Embedding-2B",
-    max_pixels=768 * 768,          # 縮小圖片解析度，加快 200 張照片的計算
-    dtype=torch.float16,           # T4 不支援 bf16 加速；若此參數名報錯，改成 torch_dtype=torch.float16
-)
+if "embedder" in globals():
+    print("嵌入模型已在記憶體中，沿用")
+else:
+    embedder = Qwen3VLEmbedder(
+        model_name_or_path="Qwen/Qwen3-VL-Embedding-2B",
+        max_pixels=768 * 768,          # 縮小圖片解析度，加快 200 張照片的計算
+        dtype=torch.float16,           # T4 不支援 bf16 加速；若此參數名報錯，改成 torch_dtype=torch.float16
+    )
+
 TIMINGS["load_embedder"] = round(time.perf_counter() - _t_load, 1)
 QUERY_INSTRUCTION = "Retrieve photos that match the scene described in the user's story."
 
